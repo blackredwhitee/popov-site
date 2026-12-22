@@ -69,12 +69,34 @@ jobs:
           node-version: 20
           cache: npm
 
+      - name: Validate Telegram destination
+        if: env.HAS_CREDS == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SFTP_USER: ${{ secrets.REGRU_SFTP_USER }}
+          SFTP_PASSWORD: ${{ secrets.REGRU_SFTP_PASSWORD }}
+        run: |
+          php -l server/lead.php
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          if [[ -n "$BOT_TOKEN" ]]; then
+            if [[ -z "$CHANNEL_ID" ]]; then
+              lftp -u "$SFTP_USER","$SFTP_PASSWORD" "sftp://server111.hosting.reg.ru" -e "set sftp:auto-confirm yes; get .mbpopov-channel -o channel-id; bye" || true
+              if [[ -s channel-id ]]; then export CHANNEL_ID="$(cat channel-id)"; fi
+            fi
+            python3 server/telegram.py --deploy
+            echo "NEXT_PUBLIC_TELEGRAM_READY=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Build for mbpopov.ru (без под-пути /popov-site/)
         if: env.HAS_CREDS == 'true'
         env:
           NEXT_PUBLIC_HIDE_NOTES: "1"
           NEXT_PUBLIC_SITE_URL: "https://mbpopov.ru"
-        run: npm ci && npm run build
+        run: |
+          npm ci
+          npm run build
+          if [[ -f telegram.json ]]; then cp server/lead.php out/lead.php; fi
 
       - name: Upload to reg.ru by SFTP
         if: env.HAS_CREDS == 'true'
@@ -84,5 +106,9 @@ jobs:
           SFTP_HOST: server111.hosting.reg.ru
           SFTP_DIR: www/mbpopov.ru
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-          lftp -u "$SFTP_USER","$SFTP_PASSWORD" "sftp://$SFTP_HOST" -e "set sftp:auto-confirm yes; mirror -R --delete --exclude-glob .well-known/ --verbose=1 out $SFTP_DIR; bye"
+          config=""
+          if [[ -f telegram.json ]]; then
+            config="put channel-id -o .mbpopov-channel; put telegram.json -o .mbpopov-telegram.tmp; chmod 600 .mbpopov-telegram.tmp; mv -f .mbpopov-telegram.tmp .mbpopov-telegram.json;"
+
+          fi
+          lftp -u "$SFTP_USER","$SFTP_PASSWORD" "sftp://$SFTP_HOST" -e "set cmd:fail-exit yes; set sftp:auto-confirm yes; $config mirror -R --delete --exclude-glob .well-known/ --verbose=1 out $SFTP_DIR; bye"

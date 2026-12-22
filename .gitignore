@@ -9,3 +9,4 @@ next-env.d.ts
 design/
 public/logos-src/
 /telegram.json
+/channel-id

@@ -35,4 +35,5 @@ if not member.get('can_post_messages'):
 print('Private channel verified. Bot can publish.')
 if '--deploy' in sys.argv:
     os.umask(0o077)
+    Path('channel-id').write_text(channel)
     Path('telegram.json').write_text(json.dumps(dict(token=token,channel=channel)))
