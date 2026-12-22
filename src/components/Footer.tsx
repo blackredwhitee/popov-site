@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EMAIL, FORBES, REQUISITES, TELEGRAM_CHANNEL } from "@/lib/config";
+import { FORBES, METRIKA_ID, TELEGRAM_CHANNEL } from "@/lib/config";
 import CookieBanner from "./CookieBanner";
 import s from "./Footer.module.css";
 
@@ -16,15 +16,14 @@ export default function Footer() {
           <div className={s.contacts}>
             <a href={TELEGRAM_CHANNEL} target="_blank" rel="noopener">Telegram-канал</a>
             <a href={FORBES} target="_blank" rel="noopener">Профиль Forbes</a>
-            {EMAIL ? <a href={`mailto:${EMAIL}`}>{EMAIL}</a> : <span>[e-mail]</span>}
           </div>
           <div className={s.bottom}>
-            <span>© {new Date().getFullYear()} Михаил Попов</span><span>{REQUISITES}</span>
+            <span>© {new Date().getFullYear()} Михаил Попов</span>
             <Link href="/privacy/">Политика обработки персональных данных</Link>
           </div>
         </div>
       </footer>
-      <CookieBanner />
+      {METRIKA_ID && <CookieBanner />}
     </>
   );
 }

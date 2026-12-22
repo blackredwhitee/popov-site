@@ -15,20 +15,19 @@ function validContact(c: string) {
   return /^\+?[\d\s()-]+$/.test(c) && c.replace(/\D/g, "").length >= 10;
 }
 
-/** Метки источника: UTM из адреса + метка мероприятия (QR: ?event=...). */
-function tracking() {
-  const q = new URLSearchParams(location.search);
-  const out: Record<string, string> = {};
-  q.forEach((v, k) => { if (k.startsWith("utm_") || k === "event") out[k] = v; });
-  return out;
-}
-
 export default function LeadForm({ source }: { source: "home" | "cases" | "modal" }) {
   const router = useRouter();
   const id = useId();
   const [tasks, setTasks] = useState<string[]>([]);
   const [err, setErr] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
+
+  if (!LEAD_ENDPOINT) return (
+    <div>
+      <p>Напишите, чем занимается ваша компания и какую задачу хотите решить.</p>
+      <a className="btn btn-gold" href={TELEGRAM} target="_blank" rel="noopener">Написать Михаилу в Telegram</a>
+    </div>
+  );
 
   const toggle = (t: string) => setTasks((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
 
@@ -53,15 +52,16 @@ export default function LeadForm({ source }: { source: "home" | "cases" | "modal
     const lead = {
       name: v("name"), contact: v("contact"), company: v("company"), industry: v("industry"),
       revenue: v("revenue"), tasks, comment: v("comment"), source,
-      priority: PRIORITY.has(v("revenue")), page: location.pathname, ...tracking(),
+      priority: PRIORITY.has(v("revenue")), consent: true,
     };
     setStatus("submitting");
     try {
-      if (LEAD_ENDPOINT) {
-        const r = await fetch(LEAD_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) });
-        if (!r.ok) throw new Error(String(r.status));
-      }
-      try { sessionStorage.setItem("popov_lead", JSON.stringify({ name: lead.name, revenue: lead.revenue, source })); } catch {}
+      const r = await fetch(LEAD_ENDPOINT, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead), signal: AbortSignal.timeout(20000),
+      });
+      if (!r.ok || (await r.json()).ok !== true) throw new Error("Delivery failed");
+      try { sessionStorage.setItem("popov_lead", JSON.stringify({ name: lead.name })); } catch {}
       goal("lead_submit", { source, priority: lead.priority });
       window.dispatchEvent(new Event("lead-sent"));
       router.push("/thanks/");
@@ -77,15 +77,15 @@ export default function LeadForm({ source }: { source: "home" | "cases" | "modal
   return (
     <form className={s.form} onSubmit={submit} noValidate>
       <label className={s.field}>Имя *
-        <input name="name" autoComplete="name" className={cls("name")} {...inv("name")} />
+        <input name="name" maxLength={100} autoComplete="name" className={cls("name")} {...inv("name")} />
         {msg("name", "Укажите имя")}
       </label>
       <label className={s.field}>Телефон или Telegram *
-        <input name="contact" inputMode="text" placeholder="+7 900 000-00-00 или @username" className={cls("contact")} {...inv("contact")} />
+        <input name="contact" maxLength={60} inputMode="text" placeholder="+7 900 000-00-00 или @username" className={cls("contact")} {...inv("contact")} />
         {msg("contact", "Телефон из 10+ цифр или @username")}
       </label>
       <label className={s.field}>Компания
-        <input name="company" autoComplete="organization" className={s.input} />
+        <input name="company" maxLength={150} autoComplete="organization" className={s.input} />
       </label>
       <label className={s.field}>Отрасль *
         <select name="industry" defaultValue="" className={cls("industry")} {...inv("industry")}>
@@ -110,18 +110,18 @@ export default function LeadForm({ source }: { source: "home" | "cases" | "modal
         </div>
       </div>
       <label className={`${s.field} ${s.full}`}>Комментарий
-        <textarea name="comment" rows={4} className={s.input} />
+        <textarea name="comment" maxLength={1200} rows={4} className={s.input} />
       </label>
       <div className={s.full} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <label className={s.consent}>
           <input type="checkbox" name="consent" {...inv("consent")} />
-          <span>Согласен на обработку персональных данных в соответствии с <Link href="/privacy/">политикой</Link></span>
+          <span>Согласен на обработку данных и передачу заявки команде Михаила в закрытый канал Telegram в соответствии с <Link href="/privacy/">политикой</Link></span>
         </label>
         {err.consent && <span id={`${id}-consent`} className={s.err} style={{ paddingLeft: 32 }}>Без согласия мы не можем принять заявку</span>}
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className={s.hp} />
       {status === "error" && (
-        <p className={s.net} role="alert">Не получилось отправить. Напишите в Telegram <a href={TELEGRAM}>{TELEGRAM_HANDLE}</a></p>
+        <p className={s.net} role="alert">Не удалось подтвердить отправку. Напишите в Telegram <a href={TELEGRAM}>{TELEGRAM_HANDLE}</a></p>
       )}
       <button type="submit" className={`btn btn-gold ${s.submit}`} disabled={status === "submitting"}>
         {status === "submitting" ? "Отправляем…" : "Отправить заявку"}

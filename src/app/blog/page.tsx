@@ -1,4 +1,4 @@
-import { TgIcon } from "@/components/icons";
+import Link from "next/link";
 import { TELEGRAM_CHANNEL as TELEGRAM } from "@/lib/config";
 import { Crumbs, meta } from "@/lib/seo";
 import s from "../inner.module.css";
@@ -19,7 +19,7 @@ export default function BlogPage() {
           <h1 className="h1">Блог</h1>
           <div className={s.blogHeadRight}>
             <p className="lead">Где бизнес теряет деньги и как их вернуть. Статьи, выступления и интервью.</p>
-            <a href={TELEGRAM} className="btn btn-outline" target="_blank" rel="noopener"><TgIcon color="currentColor" size={18} />Telegram-канал</a>
+            <Link href="/media/" className="btn btn-outline">Публикации в СМИ</Link>
           </div>
         </div>
       </section>
@@ -28,7 +28,7 @@ export default function BlogPage() {
         <div className={`container ${s.subscribe}`}>
           <div>
             <h2>Новые разборы — в Telegram-канале</h2>
-            <p>Кейсы, статьи и записи выступлений — 2–4 материала в месяц.</p>
+            <p>Кейсы, статьи и записи выступлений.</p>
           </div>
           <a href={TELEGRAM} className="btn btn-gold" target="_blank" rel="noopener">Подписаться</a>
         </div>

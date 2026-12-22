@@ -11,7 +11,7 @@ import {
 } from "@/data/home";
 import { COMPANY_LOGOS, OUTLET_LOGOS, PRESS_LOGOS } from "@/data/logos";
 import { FEATURED, fmtDate, MEDIA_STATS } from "@/data/media";
-import { asset, FORBES, RESUME_PDF, shown, SHOW_NOTES, SITE_URL, TELEGRAM, TELEGRAM_HANDLE } from "@/lib/config";
+import { asset, LEAD_ENDPOINT, FORBES, RESUME_PDF, shown, SHOW_NOTES, SITE_URL, TELEGRAM, TELEGRAM_HANDLE } from "@/lib/config";
 import { JsonLd, meta } from "@/lib/seo";
 import { Faq, MethodScheme } from "./_home/Interactive";
 import s from "./home.module.css";
@@ -306,8 +306,8 @@ export default function Home() {
             <figure className={s.formQuote}>
               <blockquote>«{QUOTES.form}»</blockquote>
             </figure>
-            <p>Можно и без формы — напишите в Telegram.</p>
-            <a href={TELEGRAM} className="btn btn-outline-light" target="_blank" rel="noopener"><TgIcon color="#fff" size={18} />{TELEGRAM_HANDLE}</a>
+            {LEAD_ENDPOINT && <><p>Можно и без формы — напишите в Telegram.</p>
+            <a href={TELEGRAM} className="btn btn-outline-light" target="_blank" rel="noopener"><TgIcon color="#fff" size={18} />{TELEGRAM_HANDLE}</a></>}
           </div>
           <div><LeadForm source="home" /></div>
         </div>

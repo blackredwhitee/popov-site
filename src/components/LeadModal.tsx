@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { TELEGRAM, TELEGRAM_HANDLE } from "@/lib/config";
+import { LEAD_ENDPOINT, TELEGRAM, TELEGRAM_HANDLE } from "@/lib/config";
 import { CloseIcon } from "./icons";
 import LeadForm from "./LeadForm";
 import s from "./LeadModal.module.css";
@@ -23,7 +23,7 @@ export default function LeadModal() {
   useEffect(() => {
     if (!open) return;
     document.body.style.overflow = "hidden";
-    panel.current?.querySelector<HTMLElement>("input[name='name']")?.focus();
+    panel.current?.querySelector<HTMLElement>("input[name='name'], a.btn")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
       if (e.key !== "Tab" || !panel.current) return;
@@ -47,7 +47,7 @@ export default function LeadModal() {
         <button type="button" className={s.close} aria-label="Закрыть" onClick={() => setOpen(false)}><CloseIcon /></button>
         <div className={s.head}>
           <h2 id="lead-title" className={s.title}>Расскажите о задаче</h2>
-          <p className={s.sub}>Отвечу лично в течение 1 рабочего дня. Или напишите в Telegram: <a href={TELEGRAM}>{TELEGRAM_HANDLE}</a></p>
+          <p className={s.sub}>Отвечу лично в течение 1 рабочего дня. {LEAD_ENDPOINT && <>Или напишите в Telegram: <a href={TELEGRAM}>{TELEGRAM_HANDLE}</a></>}</p>
         </div>
         <LeadForm source="modal" />
       </div>
