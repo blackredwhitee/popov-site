@@ -108,7 +108,6 @@ jobs:
         run: |
           config=""
           if [[ -f telegram.json ]]; then
-            config="put channel-id -o .mbpopov-channel; put telegram.json -o .mbpopov-telegram.tmp; chmod 600 .mbpopov-telegram.tmp; mv -f .mbpopov-telegram.tmp .mbpopov-telegram.json;"
-
+            config="put channel-id -o .mbpopov-channel; put telegram.json -o .mbpopov-telegram.tmp; chmod 600 .mbpopov-telegram.tmp; rm -f .mbpopov-telegram.json; mv .mbpopov-telegram.tmp .mbpopov-telegram.json;"
           fi
           lftp -u "$SFTP_USER","$SFTP_PASSWORD" "sftp://$SFTP_HOST" -e "set cmd:fail-exit yes; set sftp:auto-confirm yes; $config mirror -R --delete --exclude-glob .well-known/ --verbose=1 out $SFTP_DIR; bye"
